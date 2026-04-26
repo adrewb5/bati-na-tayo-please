@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>I'm Sorry</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #000;
+            color: #fff;
+            font-family: 'Courier New', Courier, monospace;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+
+        /* Full screen containers */
+        .scene {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 1s ease-in-out;
+            flex-direction: column;
+        }
+
+        .scene.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        /* --- SCENE 1: Matrix --- */
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 0;
+        }
+
+        #matrix-text {
+            position: relative;
+            z-index: 1;
+            font-size: 5rem;
+            font-weight: bold;
+            color: #ff66b2; /* Pink color */
+            text-shadow: 0 0 20px #ff66b2;
+            text-align: center;
+            opacity: 0;
+            transform: scale(0.8);
+            transition: all 0.3s ease;
+        }
+
+        #matrix-text.show {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        /* --- SCENE 2: Starry Card --- */
+        #stars-container {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            background: radial-gradient(circle at center, #1a1a2e 0%, #000 100%);
+        }
+
+        .star {
+            position: absolute;
+            background: white;
+            border-radius: 50%;
+            animation: twinkle linear infinite;
+        }
+
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.2; transform: scale(0.8); }
+            50% { opacity: 1; transform: scale(1.2); }
+        }
+
+        /* Card Elements */
+        .card-container {
+            position: relative;
+            z-index: 10;
+            width: 320px;
+            height: 450px;
+            perspective: 1000px;
+            cursor: pointer;
+        }
+
+        .card {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transition: transform 1.5s cubic-bezier(0.4, 0.2, 0.2, 1);
+            transform-style: preserve-3d;
+        }
+
+        .card-container.open .card {
+            transform: rotateY(180deg);
+        }
+
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 15px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 10px 30px rgba(255, 102, 178, 0.3);
+            overflow: hidden;
+        }
+
+        .card-front {
+            background: #fff;
+            color: #333;
+        }
+
+        .card-front::after {
+            content: "❤️";
+            font-size: 4rem;
+            animation: pulse 1.5s infinite;
+        }
+
+        .card-front .tap-text {
+            position: absolute;
+            bottom: 20px;
+            font-family: sans-serif;
+            color: #ff66b2;
+            font-weight: bold;
+            font-size: 1.2rem;
+        }
+
+        .card-back {
+            background: #fff;
+            transform: rotateY(180deg);
+            padding: 20px;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: #333;
+            text-align: center;
+        }
+
+        .card-back img {
+            width: 100%;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            border: 2px solid #ff66b2;
+        }
+
+        .card-back h3 {
+            color: #ff66b2;
+            margin-bottom: 10px;
+            font-size: 1.4rem;
+        }
+
+        .card-back p {
+            font-size: 0.95rem;
+            line-height: 1.4;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+            100% { transform: scale(1); }
+        }
+
+        /* --- SCENE 3: Heart Collage --- */
+        #heart-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            z-index: 5;
+        }
+
+        .heart-photo {
+            position: absolute;
+            width: 50px;
+            height: 50px;
+            object-fit: cover;
+            border-radius: 8px;
+            border: 2px solid #fff;
+            opacity: 0;
+            transform: translate(-50%, -50%) scale(0);
+            transition: all 1s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+        }
+
+        .heart-photo.show {
+            opacity: 1;
+        }
+
+        /* Heart left movement after apology message appears */
+        #heart-container {
+            transition: transform 1.8s cubic-bezier(0.4, 0.2, 0.2, 1);
+        }
+
+        #heart-container.hearts-moved-left {
+            transform: translateX(-18vw);
+        }
+
+        /* --- RIGHT-SIDE APOLOGY MESSAGE --- */
+        #apology-message {
+            position: absolute;
+            right: 4%;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 32%;
+            z-index: 20;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 1.2s ease-in-out;
+            text-align: center;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        #apology-message.visible {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        #apology-message .msg-heart {
+            font-size: 2.8rem;
+            animation: pulse 1.5s infinite;
+            display: block;
+            margin-bottom: 12px;
+        }
+
+        #apology-message h2 {
+            font-size: 1.5rem;
+            color: #ff66b2;
+            text-shadow: 0 0 12px rgba(255,102,178,0.7);
+            margin-bottom: 14px;
+            font-weight: bold;
+        }
+
+        #apology-message p {
+            font-size: 0.95rem;
+            color: #fff;
+            line-height: 1.7;
+            margin-bottom: 10px;
+            text-shadow: 0 1px 4px rgba(0,0,0,0.8);
+        }
+
+        #apology-message .msg-divider {
+            width: 60%;
+            height: 1px;
+            background: linear-gradient(to right, transparent, #ff66b2, transparent);
+            margin: 12px auto;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div id="scene-1" class="scene active">
+        <canvas id="matrix"></canvas>
+        <div id="matrix-text"></div>
+    </div>
+
+    <div id="scene-2" class="scene">
+        <div id="stars-container"></div>
+        <div class="card-container" id="card" onclick="openCard()">
+            <div class="card">
+                <div class="card-front">
+                    <div class="tap-text">Tap to open</div>
+                </div>
+                <div class="card-back">
+                    <img src="begging.jpg" alt="Please forgive me">
+                    <h3>I'm so sorry...</h3>
+                    <p>I never intended to hurt you. You make me want to be the best version of myself. Please forgive me?</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="scene-3" class="scene">
+        <div id="stars-container-2"></div>
+        <div id="heart-container"></div>
+        <div id="apology-message">
+            <span class="msg-heart">💕</span>
+            <h2>My Dearest Railey</h2>
+            <div class="msg-divider"></div>
+            <p>I'm truly sorry for everything I've done to hurt you.</p>
+            <p>You mean the absolute world to me, and I never want to lose you.</p>
+            <div class="msg-divider"></div>
+            <p>Please forgive me. I love you so much. 💗</p>
+        </div>
+    </div>
+
+    <script>
+        // --- 1. MATRIX EFFECT ---
+        const canvas = document.getElementById('matrix');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        const katakana = 'アァカサタナハマヤャラワガザダバパイィキシチニヒミリヰギジヂビピウゥクスツヌフムユュルグズブヅプエェケセテネヘメレゲゼデベペオォコソトノホモヨョロゴゾドボポヴッン';
+        const latin = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+        const nums = '0123456789';
+        const alphabet = katakana + latin + nums;
+
+        const fontSize = 16;
+        const columns = canvas.width / fontSize;
+        const drops = Array.from({ length: columns }).fill(1);
+
+        let matrixInterval;
+
+        function drawMatrix() {
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.05)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            ctx.fillStyle = '#ff66b2'; // Pink text
+            ctx.font = fontSize + 'px monospace';
+
+            for (let i = 0; i < drops.length; i++) {
+                const text = alphabet.charAt(Math.floor(Math.random() * alphabet.length));
+                ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+                
+                if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) {
+                    drops[i] = 0;
+                }
+                drops[i]++;
+            }
+        }
+
+        // --- MUSIC SETUP ---
+        // Audio element created in JS to handle autoplay policy gracefully
+        const bgMusic = new Audio('music.mp3');
+        bgMusic.loop = true;
+        bgMusic.preload = 'auto'; // Pre-fetch so playback starts instantly
+        let musicStarted = false;
+
+        function playMusic() {
+            if (musicStarted) return;
+            musicStarted = true;
+            const playAttempt = bgMusic.play();
+            if (playAttempt !== undefined) {
+                playAttempt.catch(() => {
+                    // Autoplay blocked by browser — play on next user interaction
+                    musicStarted = false; // allow retry
+                    const unlockAndPlay = () => {
+                        if (!musicStarted) {
+                            musicStarted = true;
+                            bgMusic.play();
+                        }
+                        document.removeEventListener('click', unlockAndPlay);
+                        document.removeEventListener('touchstart', unlockAndPlay);
+                    };
+                    document.addEventListener('click', unlockAndPlay);
+                    document.addEventListener('touchstart', unlockAndPlay);
+                });
+            }
+        }
+
+        // --- 2. SEQUENCE CONTROLLER ---
+        const sequence = ["3", "2", "1", "I'M", "TRULY", "SORRY", "MY", "LOVE", "RAILEY"];
+        const textElement = document.getElementById('matrix-text');
+        
+        function runSequence() {
+            matrixInterval = setInterval(drawMatrix, 30);
+            
+            let i = 0;
+            const interval = setInterval(() => {
+                if (i < sequence.length) {
+                    textElement.classList.remove('show');
+                    setTimeout(() => {
+                        textElement.innerText = sequence[i];
+                        textElement.classList.add('show');
+                        if (i === 2) playMusic(); // Countdown reached 0 — start music now
+                        i++;
+                    }, 150);
+                } else {
+                    clearInterval(interval);
+                    setTimeout(transitionToScene2, 1500);
+                }
+            }, 800); // 800ms per word
+        }
+
+        // --- 3. SCENE TRANSITIONS & STARS ---
+        function createStars(containerId) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = '';
+            for(let i=0; i<100; i++) {
+                let star = document.createElement('div');
+                star.className = 'star';
+                star.style.width = Math.random() * 3 + 'px';
+                star.style.height = star.style.width;
+                star.style.left = Math.random() * 100 + '%';
+                star.style.top = Math.random() * 100 + '%';
+                star.style.animationDuration = (Math.random() * 3 + 1) + 's';
+                container.appendChild(star);
+            }
+        }
+
+        function transitionToScene2() {
+            clearInterval(matrixInterval);
+            document.getElementById('scene-1').classList.remove('active');
+            document.getElementById('scene-2').classList.add('active');
+            createStars('stars-container');
+        }
+
+        function openCard() {
+            const card = document.getElementById('card');
+            if(!card.classList.contains('open')) {
+                card.classList.add('open');
+                // Wait a few seconds after reading the card, then show the heart
+                setTimeout(transitionToScene3, 5000); 
+            }
+        }
+
+        function transitionToScene3() {
+            document.getElementById('scene-2').classList.remove('active');
+            document.getElementById('scene-3').classList.add('active');
+            createStars('stars-container-2');
+            setTimeout(createHeartCollage, 500);
+        }
+
+        // --- 4. HEART COLLAGE MATH & ANIMATION ---
+        function createHeartCollage() {
+            const container = document.getElementById('heart-container');
+            const centerX = window.innerWidth / 2;
+            const centerY = window.innerHeight / 2;
+            
+            // All images from the Pictures folder — every image used at least once
+            // Note: HEIC files (2–12) have been converted to .jpg for full browser support
+            const pictureImages = [
+                'Pictures/1.jpg',  'Pictures/2.jpg',  'Pictures/3.jpg',  'Pictures/4.jpg',
+                'Pictures/5.jpg',  'Pictures/6.jpg',  'Pictures/7.jpg',  'Pictures/8.jpg',
+                'Pictures/9.jpg',  'Pictures/10.jpg', 'Pictures/11.jpg', 'Pictures/12.jpg',
+                'Pictures/13.jpg', 'Pictures/14.jpg', 'Pictures/15.jpg', 'Pictures/16.jpg',
+                'Pictures/17.jpg', 'Pictures/18.jpg', 'Pictures/19.jpg'
+            ];
+
+            const numPhotos = 35; // Number of photos to form the heart
+            const scale = Math.min(window.innerWidth, window.innerHeight) / 30;
+
+            // Build assignment: all 19 images first (guarantees each used once),
+            // then fill remaining slots with random picks to reach numPhotos
+            const imageAssignment = [...pictureImages];
+            while (imageAssignment.length < numPhotos) {
+                imageAssignment.push(pictureImages[Math.floor(Math.random() * pictureImages.length)]);
+            }
+            // Fisher-Yates shuffle for fully random distribution
+            for (let s = imageAssignment.length - 1; s > 0; s--) {
+                const r = Math.floor(Math.random() * (s + 1));
+                [imageAssignment[s], imageAssignment[r]] = [imageAssignment[r], imageAssignment[s]];
+            }
+
+            for (let i = 0; i < numPhotos; i++) {
+                // Math for heart shape:
+                // x = 16 sin^3(t)
+                // y = 13 cos(t) - 5 cos(2t) - 2 cos(3t) - cos(4t)
+                const t = (i / numPhotos) * Math.PI * 2;
+                const x = 16 * Math.pow(Math.sin(t), 3);
+                const y = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)); // Negative to flip Y axis
+
+                const finalX = centerX + (x * scale);
+                const finalY = centerY + (y * scale) - 50; // slightly shifted up
+
+                const img = document.createElement('img');
+                img.src = imageAssignment[i]; // randomly assigned from Pictures folder
+                img.className = 'heart-photo';
+                
+                // Start from center
+                img.style.left = centerX + 'px';
+                img.style.top = centerY + 'px';
+                
+                container.appendChild(img);
+
+                // Animate to position with staggered delay
+                setTimeout(() => {
+                    img.classList.add('show');
+                    img.style.transform = `translate(${finalX - centerX}px, ${finalY - centerY}px) scale(1)`;
+                }, i * 100);
+            }
+
+            // Once all hearts have appeared, smoothly move the entire heart shape to the left
+            // and simultaneously reveal the apology message on the right
+            const totalHeartAnimTime = numPhotos * 100 + 1400;
+            setTimeout(() => {
+                document.getElementById('heart-container').classList.add('hearts-moved-left');
+                document.getElementById('apology-message').classList.add('visible');
+            }, totalHeartAnimTime);
+        }
+
+        // Start everything
+        window.onload = () => {
+            runSequence();
+        };
+    </script>
+</body>
+</html>
